@@ -26,19 +26,23 @@ Module4=UserOptions
 NumberOfFiles=4
 NumberOfLibraries=10
 NumberOfModules=4
-Version=10.2
+Version=10.7
 @EndOfDesignText@
 #Region Project Attributes 
 	#MainFormWidth: 900
 	#MainFormHeight: 600 
 #End Region
-
+'#JavaCompilerPath: 21,C:\Java\jdk-21.0.6\bin\javac.exe
 #PackagerProperty: IncludedModules = javafx.web
 '#CustomBuildAction: After Packager, %WINDIR%\System32\robocopy.exe, ..\Objects\b4xlibs\Files temp\build\bin\ webp.dll
 '
 ''My specific Actions
 '#CustomBuildAction: After Packager, %WINDIR%\System32\robocopy.exe, /MIR temp\build\ C:\noinst\B4j\analyseClipboard
 
+#if version
+	0.2 
+		Fixed bug with form positioning
+#End If
 
 Sub Process_Globals
 	Private fx As JFX
@@ -65,7 +69,7 @@ Sub Process_Globals
 	Private AppName As String = "AnalyseClipboard"
 End Sub
 
-
+#JavaCompilerPath: 24, C:\Java\jdk-24.0.2\bin\javac.exe
 Sub AppStart (Form1 As Form, Args() As String)
 	xui.SetDataFolder(AppName)
 	UserOptions.LoadUserOptions(xui.DefaultFolder,"opts.dat")
@@ -331,15 +335,25 @@ Private Sub ListView1_SelectedIndexChanged(Index As Int)
 					lblStatus.TextColor = xui.Color_Red
 					Return
 				End Try
-				IVWidth = img.Width
-				IVHeight = img.Height
-				If IVWidth = 0 And IVHeight = 0 Then
-					lblStatus.Text = "Downloaded Image has no dimensions"
+				If Initialized(img) Then
+					IVWidth = img.Width
+					IVHeight = img.Height
+				
+					If IVWidth = 0 And IVHeight = 0 Then
+						lblStatus.Text = "Downloaded Image has no dimensions"
+						lblStatus.TextColor = xui.Color_Red
+						Return
+					End If
+					Dim Out As OutputStream
+					Out.InitializeToBytesArray(img.Width * img.Height)
+					img.WriteToStream(Out)
+					HexBufferMap.Put(ContentType, Out.ToBytesArray)
+					ImageView1.SetImage(img)
+					ImageView1.SetLayoutAnimated(0,0,0,IVWidth,IVHeight)
+				Else
+					lblStatus.Text = "No image on clipboard"
 					lblStatus.TextColor = xui.Color_Red
-					Return
 				End If
-				ImageView1.SetImage(img)
-				ImageView1.SetLayoutAnimated(0,0,0,IVWidth,IVHeight)
 			Else
 				lblStatus.Text = "Image not found"
 				lblStatus.TextColor = xui.Color_Red
@@ -347,6 +361,11 @@ Private Sub ListView1_SelectedIndexChanged(Index As Int)
 
 		Case Else
 			Dim ContentObject As Object = Clipboard.RunMethod("getContent",Array(DF))
+			If NotInitialized(ContentObject) Then
+				lblStatus.Text = "Could not retreive object"
+				lblStatus.TextColor = xui.Color_Red
+				Return
+			End If
 			If GetType(ContentObject) = "java.nio.HeapByteBuffer" Then
 				
 				Dim Result() As Byte = getBufferObject(ContentObject)
@@ -376,8 +395,8 @@ Private Sub ListView1_SelectedIndexChanged(Index As Int)
 					lblStatus.Text = "Buffer too large"
 					lblStatus.TextColor = xui.Color_Red
 					TextArea1.Text = ContentObject
-				Else				
-				TextArea1.Text = BytesToString(Result,0,Result.Length,"UTF-8")
+				Else
+					TextArea1.Text = BytesToString(Result,0,Result.Length,"UTF-8")
 				End If
 
 			Else If ContentObject Is String Then
