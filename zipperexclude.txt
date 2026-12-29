@@ -1,0 +1,12 @@
+D=Autobackups
+D=PONotes
+D=ArchiveModules
+D=.git
+D=NoteTaker
+d=Readme_Images
+E=.meta
+F=.gitignore
+F=zipperexclude.txt
+F=aaaIDELinks.bas
+F=Readme.md
+F=AnalyseClipboard.zip
